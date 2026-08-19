@@ -12,8 +12,8 @@
 | Package | Responsibility | Depends on |
 |---|---|---|
 | `cmd/server` | Wiring & startup only — no business logic | `internal/*`, `pkg/*` |
-| `internal/handler` | HTTP layer — request parsing, response shaping | `internal/*` it calls into |
-| `internal/store` | Persistence | external DB driver |
+| `internal/handler` | HTTP layer — request parsing, response shaping | `store.Store` (interface), `internal/model` |
+| `internal/store` | Persistence — `Store` interface, `Memory` default, `Postgres` stub | external DB driver |
 | `internal/auth` | Session/token validation | — |
 | `internal/model` | Shared domain types | — |
 | `pkg/logger` | Structured logging, importable outside this module | — |

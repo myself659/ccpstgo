@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "./.claude/hooks/format-go.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-go.sh\""
           }
         ]
       }
@@ -31,7 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "./.claude/hooks/block-secret-commit.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-secret-commit.sh\""
           }
         ]
       }
@@ -51,11 +51,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "./scripts/notify.sh \"$CLAUDE_NOTIFICATION\""
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/notify.sh\""
           }
         ]
       }
     ]
-  },
-  "model": "opusplan"
+  }
 }

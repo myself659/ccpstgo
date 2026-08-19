@@ -13,12 +13,16 @@ import (
 	"testing"
 
 	"github.com/yourorg/my-project/internal/handler"
+	"github.com/yourorg/my-project/internal/store"
 )
 
 func TestHealthEndpoint(t *testing.T) {
 	log := slog.Default()
+	st := store.NewMemory()
+	defer st.Close()
+
 	mux := http.NewServeMux()
-	handler.Register(mux, log)
+	handler.Register(mux, log, st)
 
 	srv := httptest.NewServer(mux)
 	defer srv.Close()

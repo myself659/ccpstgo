@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -13,20 +14,39 @@ import (
 	"github.com/yourorg/my-project/internal/config"
 	"github.com/yourorg/my-project/internal/handler"
 	"github.com/yourorg/my-project/internal/middleware"
+	"github.com/yourorg/my-project/internal/store"
 	"github.com/yourorg/my-project/pkg/logger"
 )
 
+// main stays a three-liner so that every deferred cleanup in run() actually
+// executes — os.Exit skips defers, so it must not appear anywhere else.
 func main() {
+	if err := run(); err != nil {
+		slog.Error("fatal", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	cfg, err := config.Load()
 	if err != nil {
-		slog.Error("failed to load config", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("loading config: %w", err)
 	}
 
 	log := logger.New(cfg.LogLevel)
 
+	st, err := newStore(cfg, log)
+	if err != nil {
+		return fmt.Errorf("opening store: %w", err)
+	}
+	defer func() {
+		if err := st.Close(); err != nil {
+			log.Error("closing store", "error", err)
+		}
+	}()
+
 	mux := http.NewServeMux()
-	handler.Register(mux, log)
+	handler.Register(mux, log, st)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
@@ -49,10 +69,7 @@ func main() {
 
 	select {
 	case err := <-serverErr:
-		if err != nil {
-			log.Error("server error", "error", err)
-			os.Exit(1)
-		}
+		return err
 	case <-ctx.Done():
 		log.Info("shutting down")
 
@@ -60,8 +77,18 @@ func main() {
 		defer cancel()
 
 		if err := srv.Shutdown(shutdownCtx); err != nil {
-			log.Error("graceful shutdown failed", "error", err)
-			os.Exit(1)
+			return fmt.Errorf("graceful shutdown: %w", err)
 		}
+		return nil
 	}
+}
+
+// newStore picks the real implementation when a DSN is configured and the
+// in-memory one otherwise, so a clean checkout runs without a database.
+func newStore(cfg config.Config, log *slog.Logger) (store.Store, error) {
+	if cfg.DatabaseURL == "" {
+		log.Warn("DATABASE_URL not set — using the in-memory store")
+		return store.NewMemory(), nil
+	}
+	return store.NewPostgres(context.Background(), cfg.DatabaseURL)
 }

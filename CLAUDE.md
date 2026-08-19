@@ -6,29 +6,38 @@
 
 ## Stack
 
-- Go 1.26, stdlib `net/http` (enhanced `ServeMux` — no router dependency
-  unless the project outgrows it)
-- [Database — e.g. Postgres via `database/sql` + `pgx`]
+- Go 1.25+, stdlib `net/http` (enhanced `ServeMux` — no router dependency
+  unless the project outgrows it). The `go` directive in `go.mod` is a
+  minimum, deliberately not pinned to the newest release — linters lag by
+  a version and a too-new directive locks them out
+- [Database — e.g. Postgres via `database/sql` + `pgx`]. Until one is
+  wired up, `internal/store.NewMemory` backs the app so it runs on a
+  clean checkout
 - [Deployment target — e.g. the included Dockerfile on Fly.io / ECS / GKE]
 
 ## Commands
 
+- First-time setup: `./scripts/setup.sh <module-path>` (renames the module,
+  sets script exec bits, creates `.env`)
 - Run: `make run`
 - Build: `make build` (static binary to `bin/server`)
 - Test (full suite): `make test`
 - Test (single package): `go test ./internal/validate/...`
 - Test (single case): `go test ./internal/validate/... -run TestEmail/valid_email`
 - Test (e2e): `make test-e2e`
-- Lint: `make lint` (gofmt + go vet + golangci-lint)
+- Lint: `make lint` — read-only (`fmt-check` + `go vet` + golangci-lint);
+  safe in CI. `make fmt` is the one that rewrites files
 - Vulnerability scan: `make vulncheck`
+- Also: `make tidy`, `make cover`, `make clean`
 
 ## Conventions
 
 - Errors: return them, wrap with `fmt.Errorf("doing X: %w", err)` at each
   layer boundary, check with `errors.Is`/`errors.As` — never `panic` for
   expected failures
-- Depend on interfaces at the point of use (see `store.Store`), not
-  concrete types — keeps handlers testable without a real DB
+- Depend on interfaces at the point of use (`store.Store`, not `*sql.DB`) —
+  `internal/handler` takes one and `health_test.go` passes a four-line fake;
+  copy that shape for new handlers
 - No grab-bag `utils`/`helpers` packages — name a package for what it does;
   if you can't, the function probably belongs next to its caller
 - `internal/` for anything not meant to be imported by another module;

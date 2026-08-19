@@ -1,0 +1,11 @@
+# Shell scripts must stay LF even when checked out on Windows — a CRLF
+# shebang line ("#!/usr/bin/env bash\r") fails with a confusing
+# "bad interpreter" error on Linux and macOS.
+*.sh text eol=lf
+Makefile text eol=lf
+Dockerfile text eol=lf
+
+# Go tooling assumes LF.
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf

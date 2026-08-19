@@ -2,12 +2,15 @@
 
 ## First hour
 
-1. Confirm your Go toolchain matches `go.mod` (`go version` — this
-   template targets 1.26)
-2. Copy `.env.example` to `.env` and fill in real values
-3. `make run` — confirm the server starts, `curl localhost:8080/healthz`
-4. `make test` — confirm the suite passes on a clean checkout
-5. Read `CLAUDE.md` and skim `.claude/rules/` — that's the project's
+1. Confirm your Go toolchain satisfies `go.mod` (`go version` — the
+   directive is a 1.25 floor; anything newer works too)
+2. Run `./scripts/setup.sh github.com/yourorg/your-project` — renames the
+   module, sets exec bits on the hooks, and creates `.env` from the example
+3. Fill in real values in `.env` (`DATABASE_URL` can stay empty; the app
+   falls back to the in-memory store)
+4. `make run` — confirm the server starts, `curl localhost:8080/healthz`
+5. `make test` — confirm the suite passes on a clean checkout
+6. Read `CLAUDE.md` and skim `.claude/rules/` — that's the project's
    working agreement, for you and for Claude
 
 ## Working with Claude Code in this repo

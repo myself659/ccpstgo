@@ -1,13 +1,41 @@
+version: "2"
+
 run:
   timeout: 5m
 
 linters:
   enable:
+    # Correctness
     - govet
-    - staticcheck
+    - staticcheck      # subsumes gosimple and stylecheck in v2
     - unused
     - ineffassign
     - errcheck
-    - gosimple
     - bodyclose
     - noctx
+    - rowserrcheck
+    # Error handling — CLAUDE.md requires %w wrapping and errors.Is/As,
+    # so enforce it mechanically rather than by review.
+    - errorlint
+    # Security
+    - gosec
+
+  settings:
+    errcheck:
+      # Deliberate fire-and-forget writes to an http.ResponseWriter are
+      # the one place ignoring an error is idiomatic.
+      exclude-functions:
+        - (net/http.ResponseWriter).Write
+
+  exclusions:
+    rules:
+      # Tests are allowed weak randomness and unhandled errors in setup.
+      - path: _test\.go
+        linters:
+          - gosec
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

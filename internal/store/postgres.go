@@ -1,24 +1,27 @@
-// Package store handles persistence. This is a minimal interface plus a
-// stub constructor — wire up database/sql, pgx, or an ORM depending on
-// what the project needs, and have NewPostgres return a real
-// implementation of Store.
 package store
 
 import (
 	"context"
 	"errors"
+	"fmt"
 )
 
-var ErrNotImplemented = errors.New("store: not implemented — wire up a real database client")
-
-// Store is the persistence interface handlers depend on. Depending on an
-// interface here, not a concrete *sql.DB, keeps handlers testable with a
-// fake.
-type Store interface {
-	Ping(ctx context.Context) error
-}
+// ErrNotImplemented marks the Postgres implementation as a stub. Wire up
+// database/sql + pgx (or ent/gorm) here and delete it.
+var ErrNotImplemented = errors.New("store: postgres not implemented — wire up a real database client")
 
 // NewPostgres will construct a real Store once a driver is wired up.
-func NewPostgres(_ context.Context, _ string) (Store, error) {
+//
+// The shape to aim for:
+//
+//	pool, err := pgxpool.New(ctx, dsn)
+//	if err != nil {
+//	    return nil, fmt.Errorf("connecting to postgres: %w", err)
+//	}
+//	return &Postgres{pool: pool}, nil
+func NewPostgres(_ context.Context, dsn string) (Store, error) {
+	if dsn == "" {
+		return nil, fmt.Errorf("postgres: empty DSN")
+	}
 	return nil, ErrNotImplemented
 }
