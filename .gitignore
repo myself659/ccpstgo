@@ -1,0 +1,18 @@
+# Build output
+/bin/
+/dist/
+
+# Coverage
+*.out
+coverage.html
+
+# Env
+.env
+.env.local
+
+# Claude Code — personal overrides, never shared
+.claude/settings.local.json
+CLAUDE.local.md
+
+# OS cruft
+.DS_Store
