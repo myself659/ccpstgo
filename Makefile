@@ -4,7 +4,7 @@ run:
 	go run ./cmd/server
 
 build:
-	CGO_ENABLED=0 go build -o bin/server ./cmd/server
+	go build -o bin/server ./cmd/server
 
 test:
 	go test -race -cover ./...
