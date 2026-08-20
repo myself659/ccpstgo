@@ -33,7 +33,9 @@
 - Test (single case): `go test ./internal/validate/... -run TestEmail/valid_email`
 - Test (e2e): `make test-e2e`
 - Lint: `make lint` — read-only (`fmt-check` + `go vet` + golangci-lint);
-  safe in CI. `make fmt` is the one that rewrites files
+  safe in CI. `make fmt` is the one that rewrites files. Both formatters
+  (gofmt + goimports) come from `.golangci.yml`'s `formatters:` section, so
+  they're configured in one place
 - Vulnerability scan: `make vulncheck`
 - Also: `make tidy`, `make cover`, `make clean`
 

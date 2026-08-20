@@ -1,7 +1,8 @@
-# Recipes assume a POSIX shell. On Windows, run make from Git Bash (or any
-# environment where sh.exe is on PATH) — GNU make picks it up automatically.
-# From a bare cmd.exe there is no interpreter for the `if [ ... ]` in
-# fmt-check or the `rm` in clean.
+# Recipes avoid POSIX-only shell syntax so they work whether GNU make picks
+# sh.exe (Git Bash on PATH) or falls back to cmd.exe on Windows. That means:
+# no `command -v`, no `/dev/null`, no `if [ ... ]`, and no quotes in echo —
+# cmd.exe prints quotes literally and cannot open /dev/null.
+# `clean` is the one place the two shells genuinely differ; see RM_DIR below.
 
 .PHONY: run build test test-e2e lint fmt fmt-check vet vulncheck tidy clean cover docker-build
 
@@ -17,6 +18,21 @@ else
 endif
 
 BIN := bin/server$(BINEXT)
+
+# Which shell did make actually pick? Everything except `clean` is written
+# to work either way; this only selects the delete commands, the "discard
+# stderr" spelling, and the "succeed anyway" spelling.
+ifeq (,$(findstring sh,$(notdir $(SHELL))))
+  RM_DIR  := rmdir /s /q
+  RM_FILE := del /q
+  QUIET   := 2>NUL
+  OK      := || exit 0
+else
+  RM_DIR  := rm -rf
+  RM_FILE := rm -f
+  QUIET   := 2>/dev/null
+  OK      := || true
+endif
 
 run:
 	go run ./cmd/server
@@ -38,7 +54,7 @@ build: export GOOS   := $(GOOS)
 build: export GOARCH := $(GOARCH)
 build:
 	go build -o $(BIN) ./cmd/server
-	@echo "wrote $(BIN) ($(GOOS)/$(GOARCH), CGO_ENABLED=0)"
+	@echo wrote $(BIN) for $(GOOS)/$(GOARCH), CGO_ENABLED=0
 
 test:
 	go test -race -cover ./...
@@ -49,20 +65,18 @@ test-e2e:
 cover:
 	go test -race -coverprofile=coverage.out ./...
 	go tool cover -html=coverage.out -o coverage.html
-	@echo "wrote coverage.html"
+	@echo wrote coverage.html
 
-# fmt WRITES. Use this locally; never in CI.
+# fmt WRITES, fmt-check READS. Both run the formatters declared in
+# .golangci.yml (gofmt + goimports), so the set of formatters is defined in
+# exactly one place instead of being duplicated here — and neither needs
+# shell conditionals to detect whether goimports is installed.
+# golangci-lint comes from mise.toml; run `mise install` if it is missing.
 fmt:
-	gofmt -w .
-	@command -v goimports >/dev/null 2>&1 && goimports -w . \
-		|| echo "goimports not installed (go install golang.org/x/tools/cmd/goimports@latest) — skipped"
+	golangci-lint fmt
 
-# fmt-check READS. Fails if anything needs formatting.
 fmt-check:
-	@out="$$(gofmt -l .)"; \
-	if [ -n "$$out" ]; then \
-		echo "These files need gofmt (run 'make fmt'):"; echo "$$out"; exit 1; \
-	fi
+	golangci-lint fmt --diff
 
 vet:
 	go vet ./...
@@ -77,8 +91,12 @@ vulncheck:
 tidy:
 	go mod tidy
 
+# Silent and idempotent on either shell: nothing to delete is not an error.
 clean:
-	rm -rf bin dist coverage.out coverage.html
+	@$(RM_DIR) bin $(QUIET) $(OK)
+	@$(RM_DIR) dist $(QUIET) $(OK)
+	@$(RM_FILE) coverage.out $(QUIET) $(OK)
+	@$(RM_FILE) coverage.html $(QUIET) $(OK)
 
 docker-build:
 	docker build -t my-project .
