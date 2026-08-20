@@ -5,7 +5,9 @@ package model
 
 import "time"
 
-// Response is a generic envelope, mirroring the TS template's ApiResponse<T>.
+// Response is the generic envelope every handler writes, so a client can
+// parse success and failure the same way. Data is always present; Error is
+// set only on failure.
 type Response[T any] struct {
 	Data  T      `json:"data"`
 	Error string `json:"error,omitempty"`

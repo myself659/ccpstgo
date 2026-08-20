@@ -1,8 +1,9 @@
-# Recipes avoid POSIX-only shell syntax so they work whether GNU make picks
-# sh.exe (Git Bash on PATH) or falls back to cmd.exe on Windows. That means:
-# no `command -v`, no `/dev/null`, no `if [ ... ]`, and no quotes in echo —
-# cmd.exe prints quotes literally and cannot open /dev/null.
-# `clean` is the one place the two shells genuinely differ; see RM_DIR below.
+# Recipes run under cmd.exe on Windows and sh everywhere else (see SHELL
+# below), and are written to work under either: no `command -v`, no
+# /dev/null, no `if [ ... ]`, no `\` line continuations (cmd has none), and
+# no quotes in echo — cmd prints those literally. Where the two genuinely
+# differ, the difference is a variable (RM_DIR, QUIET, OK, EXE), not an
+# `ifeq` around a whole recipe.
 
 .PHONY: run build build-debug release version test test-e2e lint fmt fmt-check vet vulncheck tidy clean cover docker-build
 
@@ -19,19 +20,43 @@ endif
 
 BIN := bin/server$(BINEXT)
 
-# Which shell did make actually pick? Everything except `clean` is written
-# to work either way; this only selects the delete commands, the "discard
-# stderr" spelling, and the "succeed anyway" spelling.
+# Which shell runs the recipes is DECIDED here, not detected. On Windows,
+# GNU make ignores a SHELL inherited from the environment and falls back to
+# cmd.exe on its own, so $(SHELL) can say /usr/bin/bash while every recipe
+# actually runs under cmd — which is how `make clean` ended up running
+# `rm -rf bin 2>/dev/null` in a shell that has neither `rm` nor /dev/null.
+# Assigning SHELL in the makefile is honoured on every platform, so this is
+# the one spelling that makes $(SHELL) and reality agree.
+#
+# $(OS) comes from Windows itself, not from a shell, so the test is safe to
+# make before any shell has been chosen.
+#
+# To force POSIX recipes anyway (Git Bash, WSL): make clean SHELL=/bin/sh
+ifeq ($(OS),Windows_NT)
+  SHELL       := cmd.exe
+  .SHELLFLAGS := /c
+endif
+
+# The delete commands, the "discard stderr" spelling and the "succeed
+# anyway" spelling are the only places the two shells genuinely differ.
+# Every other recipe is written to work under either.
 ifeq (,$(findstring sh,$(notdir $(SHELL))))
   RM_DIR  := rmdir /s /q
   RM_FILE := del /q
   QUIET   := 2>NUL
   OK      := || exit 0
+  # cmd.exe cannot execute a path spelled with forward slashes.
+  EXE     := $(subst /,\,$(BIN))
+  # cmd eats a lone % on the command line, so git's --format=%cI arrives as
+  # --format=cI ("fatal: invalid --pretty format"). Doubling it survives.
+  PCT     := %%
 else
   RM_DIR  := rm -rf
   RM_FILE := rm -f
   QUIET   := 2>/dev/null
   OK      := || true
+  EXE     := $(BIN)
+  PCT     := %
 endif
 
 # ---------------------------------------------------------------------------
@@ -58,7 +83,7 @@ GIT_PRESENT := $(wildcard .git)
 ifneq (,$(GIT_PRESENT))
   VERSION ?= $(shell git describe --tags --always --dirty)
   COMMIT  ?= $(shell git rev-parse --short=12 HEAD)
-  DATE    ?= $(shell git log -1 --format=%cI)
+  DATE    ?= $(shell git log -1 --format=$(PCT)cI)
 endif
 
 # Defaults for a non-git checkout (an unpacked tarball), where the block
@@ -124,7 +149,7 @@ build-debug: build
 # What the binary itself reports, which is the only version string that
 # matters — it comes from the linked-in values, not from re-running git.
 version: build
-	@./$(BIN) -version
+	@$(EXE) -version
 
 # Cross-compiled release matrix. Recursing into `build` per platform (rather
 # than a shell loop) keeps this working under cmd.exe, and each sub-make gets
