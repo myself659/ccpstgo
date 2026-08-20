@@ -26,13 +26,11 @@ ifeq (,$(findstring sh,$(notdir $(SHELL))))
   RM_DIR  := rmdir /s /q
   RM_FILE := del /q
   QUIET   := 2>NUL
-  NULLDEV := NUL
   OK      := || exit 0
 else
   RM_DIR  := rm -rf
   RM_FILE := rm -f
   QUIET   := 2>/dev/null
-  NULLDEV := /dev/null
   OK      := || true
 endif
 
@@ -44,15 +42,28 @@ endif
 # production.
 # ---------------------------------------------------------------------------
 
+# Ask git only when there is a repo to ask about. The obvious alternative —
+# running git anyway and discarding stderr with `2>NUL` / `2>/dev/null` —
+# cannot be spelled portably here: $(shell) does not necessarily use $(SHELL)
+# on Windows, so a makefile that detected sh.exe could still have its $(shell)
+# calls executed by cmd.exe, which then fails to open /dev/null and prints
+# "系统找不到指定的路径" three times. $(wildcard) is pure make, no shell at all.
+#
+# .git is a directory in a normal clone and a file in a worktree or submodule;
+# $(wildcard) matches both.
+GIT_PRESENT := $(wildcard .git)
+
 # Overridable so a release pipeline can pass the tag it is building:
 #   make build VERSION=v1.2.3
-# The `2>` redirect keeps a non-git checkout (an unpacked tarball) quiet, and
-# $(shell) yielding an empty string is caught by the ?= fallbacks below.
-VERSION ?= $(shell git describe --tags --always --dirty 2>$(NULLDEV))
-COMMIT  ?= $(shell git rev-parse --short=12 HEAD 2>$(NULLDEV))
-DATE    ?= $(shell git log -1 --format=%cI 2>$(NULLDEV))
+ifneq (,$(GIT_PRESENT))
+  VERSION ?= $(shell git describe --tags --always --dirty)
+  COMMIT  ?= $(shell git rev-parse --short=12 HEAD)
+  DATE    ?= $(shell git log -1 --format=%cI)
+endif
 
-# Sane values outside a repo, where the $(shell git ...) above yields "".
+# Defaults for a non-git checkout (an unpacked tarball), where the block
+# above never ran. buildinfo then falls back to the vcs stamp Go itself
+# embeds, so `none` rarely survives to the -version output.
 # `override` is what makes this also catch an explicitly empty
 # `make build VERSION=`: a command-line variable beats every plain makefile
 # assignment, so without it the guard is skipped and the binary ends up
