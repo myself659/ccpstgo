@@ -10,7 +10,7 @@ Dockerfile.
 
 ```
 CLAUDE.md              Project memory, loaded every session
-go.mod                  Module definition (language floor: Go 1.25)
+go.mod                  Module definition (language floor: Go 1.24)
 Makefile                 run / build / test / lint / vulncheck targets
 .golangci.yml            Linter config (v2 schema) for `make lint`
 .github/workflows/ci.yml Lint + test + e2e + vulncheck + build on every PR
@@ -33,7 +33,7 @@ docs/, scripts/           Same shape as the TS variant, commands updated
 
 ## Getting started
 
-1. Install Go 1.25+, confirm with `go version`
+1. Install Go 1.24+, confirm with `go version`
 2. `./scripts/setup.sh github.com/yourorg/your-project` — rewrites the
    module path across every import, sets exec bits on the hooks, creates
    `.env`, and verifies the build
@@ -46,14 +46,22 @@ docs/, scripts/           Same shape as the TS variant, commands updated
 `DATABASE_URL` is optional: leave it empty and the app runs against
 `store.NewMemory()`, so nothing needs a database until you wire one up.
 
-### Why `go 1.25` and not the newest release
+### Why `go 1.24` and not the newest release
 
 The `go` directive is a *minimum language version*, not an instruction to
 use the newest toolchain — a newer Go builds this fine. Pinning it to the
-very latest release locks out golangci-lint and other analysis tools,
-which are built against the previous version and refuse a module targeting
-a Go newer than themselves. Raise it only when you actually use a feature
-that requires it.
+latest release costs you two concrete things:
+
+1. **Linters lag by a release.** golangci-lint refuses a module targeting a
+   Go newer than the one it was built with, so `make lint` stops working.
+2. **It forces a toolchain download** when the locally installed Go is
+   older. Since Go 1.25 the distribution ships a trimmed `pkg/tool` (no
+   `covdata`, `pprof`, `trace`, …), building those on demand instead — and
+   `go test -cover` fails with `go: no such tool "covdata"` when the
+   downloaded toolchain and the `go` on your PATH are different versions.
+
+Raise the directive when you actually use a feature that needs it, and
+keep your installed Go at or above it.
 
 ## What's identical to the TypeScript variant
 

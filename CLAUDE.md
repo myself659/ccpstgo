@@ -6,10 +6,10 @@
 
 ## Stack
 
-- Go 1.25+, stdlib `net/http` (enhanced `ServeMux` — no router dependency
+- Go 1.24+, stdlib `net/http` (enhanced `ServeMux` — no router dependency
   unless the project outgrows it). The `go` directive in `go.mod` is a
-  minimum, deliberately not pinned to the newest release — linters lag by
-  a version and a too-new directive locks them out
+  minimum, deliberately not pinned to the newest release — see the comment
+  in `go.mod` for the two concrete things a too-new directive breaks
 - [Database — e.g. Postgres via `database/sql` + `pgx`]. Until one is
   wired up, `internal/store.NewMemory` backs the app so it runs on a
   clean checkout

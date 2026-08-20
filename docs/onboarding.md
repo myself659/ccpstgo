@@ -3,7 +3,10 @@
 ## First hour
 
 1. Confirm your Go toolchain satisfies `go.mod` (`go version` — the
-   directive is a 1.25 floor; anything newer works too)
+   directive is a 1.24 floor; anything newer works too). Prefer a locally
+   installed Go at or above that floor: if yours is older, `GOTOOLCHAIN`
+   downloads one, and a downloaded toolchain that differs from the `go` on
+   your PATH makes `go test -cover` fail with `no such tool "covdata"`
 2. Run `./scripts/setup.sh github.com/yourorg/your-project` — renames the
    module, sets exec bits on the hooks, and creates `.env` from the example
 3. Fill in real values in `.env` (`DATABASE_URL` can stay empty; the app
