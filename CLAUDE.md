@@ -25,7 +25,9 @@
   toolchain via mise, renames the module, sets script exec bits, creates
   `.env`)
 - Run: `make run`
-- Build: `make build` (static binary to `bin/server`)
+- Build: `make build` — static binary (`CGO_ENABLED=0`) to `bin/server`,
+  or `bin/server.exe` on Windows. Cross-compile with
+  `make build GOOS=linux GOARCH=amd64`
 - Test (full suite): `make test`
 - Test (single package): `go test ./internal/validate/...`
 - Test (single case): `go test ./internal/validate/... -run TestEmail/valid_email`
