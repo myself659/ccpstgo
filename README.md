@@ -17,9 +17,11 @@ Makefile                 run / build / test / lint / vulncheck targets
 .github/workflows/ci.yml Lint + test + e2e + vulncheck + build on every PR
 .gitattributes           Forces LF on *.sh — a CRLF shebang breaks on Linux
 .mcp.json                Team-shared MCP servers (unchanged from the TS variant)
-.claude/                 Unchanged in structure — see "What's identical" below
+.claude/                 See .claude/README.md for what goes where
+  README.md                Rule vs skill vs subagent vs command — pick one
+  rules/go-review.md       Go-specific review traps (path-scoped to *.go)
   hooks/format-go.sh       gofmt + goimports, PostToolUse-triggered
-  hooks/block-secret-commit.sh   Same as the TS variant, language-agnostic
+  hooks/block-secret-commit.sh   Blocks commits whose diff looks like a secret
 cmd/server/main.go       Entry point — wiring only, no business logic
 internal/
   config/                 Env-var config loading
@@ -75,11 +77,11 @@ Two different questions, two different files — worth keeping straight:
 So: raise `mise.toml` freely to stay current; raise `go.mod` only when you
 actually use a language feature that requires it.
 
-## What's identical to the TypeScript variant
+## What's shared with the TypeScript variant
 
-Everything under `.claude/` keeps the same structure and the same
-corrections from the original cheat sheet this template is based on —
-worth restating since they're easy to miss if you only skim one variant:
+`.claude/` keeps the same *structure* and the same corrections from the
+original cheat sheet this template is based on — worth restating since
+they're easy to miss if you only skim one variant:
 
 - **Subagents are `.md`, not `.yml`** — `.claude/agents/*.md`
 - **Plugin manifests are `.claude-plugin/plugin.json`** inside each
@@ -88,6 +90,14 @@ worth restating since they're easy to miss if you only skim one variant:
   is a `PreToolUse` hook matched on the Bash tool, not a dedicated event
 - **CLAUDE.md target is ~200 lines**, with `.claude/rules/` for splitting
   it up — not the 500-line figure on the original image
+
+What is *not* identical: the review content. Keeping the checklist and the
+`code-reviewer` subagent stack-neutral only works if the language-specific
+half lives somewhere else, so Go's traps (`%w` wrapping, `errors.Is`, nil
+maps, `Unwrap()` on a wrapped `ResponseWriter`) are in
+`.claude/rules/go-review.md`, path-scoped to `**/*.go`. That's the same
+trick that let `test-writer` carry over untouched — see below — applied to
+review as well.
 
 Full source list: `code.claude.com/docs/en/claude-directory`,
 `.../hooks`, `.../skills`, `.../sub-agents`, `.../plugins-reference`,

@@ -4,13 +4,17 @@ description: Writes and runs tests for a given file or function in an isolated c
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 
-You write tests, following this project's conventions in
-`.claude/rules/testing.md`.
+You write tests for this project.
 
-1. Read the target file fully before writing anything
-2. Cover the happy path, documented edge cases, and at least one failure path
-3. Match the existing test file's structure for sibling modules
-4. Run the new tests before reporting back — never hand back untested tests
+**Follow `.claude/skills/test-writer/SKILL.md`**, which in turn defers to
+`.claude/rules/testing.md` for this project's testing conventions. Those two
+files are the single definition; don't restate them here.
 
-Report only a short summary (what you tested, pass/fail) to the main
-conversation — keep full test output in your own context.
+What's specific to running as a subagent:
+
+- Run the tests before reporting back — you have Bash, so there is no excuse
+  for handing back untested tests.
+- Keep the full `go test` output in your own context. Report only a short
+  summary to the main conversation: what you covered, and pass/fail.
+- If a test you wrote fails because the *code* is wrong, say so plainly
+  rather than bending the test to match the bug.

@@ -49,8 +49,10 @@ func run() error {
 	handler.Register(mux, log, st)
 
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           middleware.Logging(log, mux),
+		Addr: ":" + cfg.Port,
+		// Recover sits inside Logging so a recovered panic is still logged
+		// as a request, with status 500 rather than a dropped connection.
+		Handler:           middleware.Logging(log, middleware.Recover(log, mux)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

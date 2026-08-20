@@ -5,11 +5,12 @@ description: Review the current diff against a base branch
 
 !`git diff $ARGUMENTS...HEAD`
 
-Review the diff above as a senior engineer would:
+Review the diff above, following `.claude/skills/code-review/SKILL.md` —
+its checklist, its `quick-scan.sh`, its severity grouping. Don't duplicate
+that here.
 
-1. Correctness — logic errors, edge cases, off-by-ones, null/undefined handling
-2. Security — injection, auth gaps, secrets, unvalidated input
-3. Maintainability — naming, duplication, complexity
-4. Tests — is new behavior covered? Are the tests actually meaningful?
-
-Every finding needs a concrete fix, not just a description of the problem.
+This exists as a command rather than "just use the skill" for one reason:
+the `!` line above runs before the model sees anything, so the diff is
+already in context instead of costing a tool call — and `$ARGUMENTS` lets
+you point it at any base branch. That pre-injection is the only thing a
+command gives you that a skill doesn't.
