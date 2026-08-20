@@ -10,6 +10,7 @@ Dockerfile.
 
 ```
 CLAUDE.md              Project memory, loaded every session
+mise.toml               Pinned toolchain (Go, golangci-lint, …) + .env loading
 go.mod                  Module definition (language floor: Go 1.24)
 Makefile                 run / build / test / lint / vulncheck targets
 .golangci.yml            Linter config (v2 schema) for `make lint`
@@ -33,12 +34,14 @@ docs/, scripts/           Same shape as the TS variant, commands updated
 
 ## Getting started
 
-1. Install Go 1.24+, confirm with `go version`
-2. `./scripts/setup.sh github.com/yourorg/your-project` — rewrites the
-   module path across every import, sets exec bits on the hooks, creates
-   `.env`, and verifies the build
+1. Install [mise](https://mise.jdx.dev/getting-started.html) — it supplies
+   the Go version and dev tools pinned in `mise.toml`
+2. `./scripts/setup.sh github.com/yourorg/your-project` — installs the
+   pinned toolchain, rewrites the module path across every import, sets
+   exec bits on the hooks, creates `.env`, and verifies the build
 3. Fill in the `[placeholders]` in `CLAUDE.md`
-4. `make run`, then `curl localhost:8080/healthz`
+4. `mise activate`, then `make run` and `curl localhost:8080/healthz`
+   (or without activating: `mise exec -- make run`)
 5. `make test` — the colocated examples
    (`internal/handler/health_test.go`, `internal/validate/validate_test.go`)
    should both pass on a clean checkout
@@ -46,22 +49,31 @@ docs/, scripts/           Same shape as the TS variant, commands updated
 `DATABASE_URL` is optional: leave it empty and the app runs against
 `store.NewMemory()`, so nothing needs a database until you wire one up.
 
-### Why `go 1.24` and not the newest release
+### Toolchain: `mise.toml` pins, `go.mod` floors
 
-The `go` directive is a *minimum language version*, not an instruction to
-use the newest toolchain — a newer Go builds this fine. Pinning it to the
-latest release costs you two concrete things:
+Two different questions, two different files — worth keeping straight:
 
-1. **Linters lag by a release.** golangci-lint refuses a module targeting a
-   Go newer than the one it was built with, so `make lint` stops working.
-2. **It forces a toolchain download** when the locally installed Go is
-   older. Since Go 1.25 the distribution ships a trimmed `pkg/tool` (no
-   `covdata`, `pprof`, `trace`, …), building those on demand instead — and
-   `go test -cover` fails with `go: no such tool "covdata"` when the
-   downloaded toolchain and the `go` on your PATH are different versions.
+- **`mise.toml`** pins the exact versions everyone *runs*: Go, golangci-lint,
+  govulncheck, goimports. One `mise install` and a laptop matches CI
+  (`jdx/mise-action` reads the same file). It also loads `.env` into the
+  environment, which is what makes the `${VAR}` references in `.mcp.json`
+  resolve — Claude Code expands those from the process environment and
+  does not read `.env` itself.
+- **`go.mod`'s `go` directive** is the *minimum language version* the code
+  compiles with — not an instruction to use the newest toolchain. Keeping
+  it low is deliberate; pinning it to the latest release costs you:
+  1. **Linters lag by a release.** golangci-lint refuses a module targeting
+     a Go newer than the one it was built with, so `make lint` stops working.
+  2. **It forces a toolchain download** when the installed Go is older.
+     Since Go 1.25 the distribution ships a trimmed `pkg/tool` (no
+     `covdata`, `pprof`, `trace`, …) and builds those on demand — and
+     `go test -cover` fails with `go: no such tool "covdata"` when the
+     downloaded toolchain and the `go` on PATH are different versions.
+     Pinning Go in `mise.toml` keeps them the same version, which is why
+     the trimmed toolchain is a non-issue here.
 
-Raise the directive when you actually use a feature that needs it, and
-keep your installed Go at or above it.
+So: raise `mise.toml` freely to stay current; raise `go.mod` only when you
+actually use a language feature that requires it.
 
 ## What's identical to the TypeScript variant
 

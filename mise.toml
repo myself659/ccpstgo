@@ -1,0 +1,39 @@
+# Development environment, pinned. `mise install` gives every laptop, every
+# CI runner and every container the same toolchain — no "works on my
+# machine" from a stray Go or an old golangci-lint on PATH.
+#
+# Activate it once (adds shims to PATH):  mise activate
+# Or run a single command through it:     mise exec -- make test
+
+[tools]
+# The version everyone RUNS. Deliberately different from go.mod's `go`
+# directive, which is the minimum the code COMPILES with (see go.mod for
+# why that stays low). Pin the exact patch so a `go test -cover` failure is
+# never traced back to two developers on different point releases.
+#
+# Keep this at or above go.mod's floor. If it drops below, the go command
+# downloads a toolchain to make up the difference, and a downloaded
+# toolchain that differs from the `go` on PATH breaks `go test -cover`
+# with `no such tool "covdata"`.
+go = "1.25.13"
+
+# Must be v2.x — .golangci.yml uses the v2 schema (`version: "2"`).
+golangci-lint = "2.12.2"
+
+# Not in the mise registry; installed from source via the `go:` backend.
+# "latest" is fine for these two: they are advisory tools, not part of the
+# build, and both are meant to track upstream.
+"go:golang.org/x/vuln/cmd/govulncheck" = "latest"
+"go:golang.org/x/tools/cmd/goimports" = "latest"
+
+[env]
+# Load .env for anything run through mise.
+#
+# This is the piece that makes ${DATABASE_URL} and ${GITHUB_PAT} in
+# .mcp.json actually resolve: Claude Code expands those from the *process*
+# environment and does not read .env itself. Start your session under mise
+# and the MCP servers get their credentials; start it bare and they get
+# empty strings.
+#
+# `redact` keeps the values out of `mise env` output and mise's own logs.
+_.file = { path = ".env", redact = true }

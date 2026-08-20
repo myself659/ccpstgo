@@ -14,5 +14,9 @@ coverage.html
 .claude/settings.local.json
 CLAUDE.local.md
 
+# mise — personal tool/env overrides layered on top of mise.toml
+mise.local.toml
+.mise.local.toml
+
 # OS cruft
 .DS_Store

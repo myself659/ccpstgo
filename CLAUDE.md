@@ -10,6 +10,10 @@
   unless the project outgrows it). The `go` directive in `go.mod` is a
   minimum, deliberately not pinned to the newest release — see the comment
   in `go.mod` for the two concrete things a too-new directive breaks
+- Toolchain and dev tools are pinned in `mise.toml` (Go, golangci-lint,
+  govulncheck, goimports). Run commands through `mise exec -- <cmd>`, or
+  `mise activate` once per shell. `mise.toml` also loads `.env`, which is
+  what makes the `${VAR}` references in `.mcp.json` resolve
 - [Database — e.g. Postgres via `database/sql` + `pgx`]. Until one is
   wired up, `internal/store.NewMemory` backs the app so it runs on a
   clean checkout
@@ -17,8 +21,9 @@
 
 ## Commands
 
-- First-time setup: `./scripts/setup.sh <module-path>` (renames the module,
-  sets script exec bits, creates `.env`)
+- First-time setup: `./scripts/setup.sh <module-path>` (installs the pinned
+  toolchain via mise, renames the module, sets script exec bits, creates
+  `.env`)
 - Run: `make run`
 - Build: `make build` (static binary to `bin/server`)
 - Test (full suite): `make test`

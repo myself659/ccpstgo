@@ -13,17 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
 
-      # Installed from the /v2 module path: the golangci-lint that reads
-      # this repo's `version: "2"` .golangci.yml is v2.x, not v1.
-      - name: Install tools
-        run: |
-          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+      # Installs exactly what mise.toml pins — the same Go, golangci-lint,
+      # govulncheck and goimports a developer gets locally, and it caches
+      # them. No separate setup-go step to drift out of sync with the
+      # versions on people's laptops.
+      - uses: jdx/mise-action@v2
 
       # `make lint` is read-only (fmt-check + vet + golangci-lint), so it is
       # safe here — it fails on unformatted code instead of rewriting it.
