@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/yourorg/my-project/internal/buildinfo"
 	"github.com/yourorg/my-project/internal/config"
 	"github.com/yourorg/my-project/internal/handler"
 	"github.com/yourorg/my-project/internal/middleware"
@@ -28,6 +30,17 @@ func main() {
 }
 
 func run() error {
+	// Parsed before config so that `server -version` works on a machine with
+	// no .env and no database — the flag exists to answer "what am I
+	// running?", which must not depend on the process being runnable.
+	showVersion := flag.Bool("version", false, "print build information and exit")
+	flag.Parse()
+
+	if *showVersion {
+		fmt.Println(buildinfo.String())
+		return nil
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("loading config: %w", err)
@@ -47,6 +60,7 @@ func run() error {
 
 	mux := http.NewServeMux()
 	handler.Register(mux, log, st)
+	registerFeatures(mux, log)
 
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
@@ -61,7 +75,7 @@ func run() error {
 
 	serverErr := make(chan error, 1)
 	go func() {
-		log.Info("server starting", "port", cfg.Port)
+		log.Info("server starting", "port", cfg.Port, "build", buildinfo.String())
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- err
 			return

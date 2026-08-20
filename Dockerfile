@@ -4,7 +4,16 @@ WORKDIR /src
 COPY go.mod go.sum* ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/server ./cmd/server
+# Passed by `make docker-build` so the image reports the same version string
+# as a binary built on a laptop from the same commit. Defaults keep a plain
+# `docker build .` working.
+ARG VERSION=dev
+ARG COMMIT=none
+ARG DATE=unknown
+ARG TAGS=
+ARG STAMP=github.com/yourorg/my-project/internal/buildinfo
+
+RUN CGO_ENABLED=0 GOOS=linux go build       -trimpath ${TAGS:+-tags ${TAGS}}       -ldflags="-s -w -X ${STAMP}.Version=${VERSION} -X ${STAMP}.Commit=${COMMIT} -X ${STAMP}.Date=${DATE}"       -o /out/server ./cmd/server
 
 # Runtime stage — static binary, no OS needed.
 #

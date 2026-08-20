@@ -28,6 +28,11 @@ jobs:
       - run: make vulncheck
       - run: make build
 
+      # The tagged variant is compiled from files CI would otherwise never
+      # touch, so a break in them only surfaces when someone needs a debug
+      # build — usually mid-incident.
+      - run: make build TAGS=pprof
+
       - name: Verify go.mod is tidy
         run: |
           go mod tidy

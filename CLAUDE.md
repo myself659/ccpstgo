@@ -25,9 +25,16 @@
   toolchain via mise, renames the module, sets script exec bits, creates
   `.env`)
 - Run: `make run`
-- Build: `make build` — static binary (`CGO_ENABLED=0`) to `bin/server`,
-  or `bin/server.exe` on Windows. Cross-compile with
-  `make build GOOS=linux GOARCH=amd64`
+- Build: `make build` — static binary (`CGO_ENABLED=0`, `-trimpath`) to
+  `bin/server`, or `bin/server.exe` on Windows. Version/commit/date are
+  stamped in with `-ldflags -X` into `internal/buildinfo`; `./bin/server
+  -version` prints them. Cross-compile with
+  `make build GOOS=linux GOARCH=amd64`, or `make release` for the whole
+  `PLATFORMS` matrix into `dist/`
+- Optional features are compiled in by build tag, not switched on at
+  runtime: `make build TAGS=pprof`. Each tagged file calls
+  `buildinfo.AddFeature`, so `-version` reports what actually linked.
+  `make build-debug` is the pprof + debug-symbols variant — never ship it
 - Test (full suite): `make test`
 - Test (single package): `go test ./internal/validate/...`
 - Test (single case): `go test ./internal/validate/... -run TestEmail/valid_email`
